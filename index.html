@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Linking Words</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=DM+Sans:wght@300;400;500&family=Lexend:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  /* ── THEME: dark navy by default, matching tpafonso.github.io ── */
+  :root {
+    --bg:       #2C3563;
+    --card:     #373D6B;
+    --card2:    #3E4475;
+    --ink:      #F0F1FF;
+    --muted:    #A8B0CE;
+    --accent:   #E8A020;
+    --accent2:  #E8A020;
+    --border:   #4A5190;
+    --correct:  #4CAF7D;
+    --wrong:    #E06060;
+    --exp-bg:   #1E2550;
+    --exp-bdr:  #E8A020;
+    --tag-bg:   #E8A020;
+    --tag-fg:   #1A1A2E;
+  }
+  body.light {
+    --bg:       #F4F5FB;
+    --card:     #FFFFFF;
+    --card2:    #EEF0FA;
+    --ink:      #1A1A2E;
+    --muted:    #666888;
+    --accent:   #D4880A;
+    --accent2:  #3949AB;
+    --border:   #CDD0E8;
+    --correct:  #1a6b3c;
+    --wrong:    #b81c1c;
+    --exp-bg:   #EEF0FA;
+    --exp-bdr:  #D4880A;
+    --tag-bg:   #1A1A2E;
+    --tag-fg:   #F4F5FB;
+  }
+  body.rounded { --body-font: 'Lexend', sans-serif; --display-font: 'Lexend', sans-serif; }
+  body:not(.rounded) { --body-font: 'DM Sans', sans-serif; --display-font: 'Playfair Display', serif; }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--body-font);
+    font-weight: 300;
+    min-height: 100vh;
+    transition: background .3s, color .3s;
+  }
+
+  /* TOOLBAR */
+  .toolbar {
+    position: fixed; top: 0; right: 0; z-index: 100;
+    display: flex; gap: 8px; padding: 12px 16px;
+  }
+  .tool-btn {
+    background: var(--card);
+    border: 1px solid var(--border);
+    color: var(--ink);
+    font-family: var(--body-font);
+    font-size: 12px; font-weight: 500;
+    padding: 6px 14px; cursor: pointer;
+    border-radius: 4px;
+    transition: background .2s, border-color .2s, color .2s;
+    letter-spacing: .04em;
+  }
+  .tool-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .tool-btn.on { background: var(--accent); color: #1A1A2E; border-color: var(--accent); font-weight: 700; }
+
+  /* INTRO */
+  #intro {
+    min-height: 100vh; display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    padding: 4rem 2rem; text-align: center;
+  }
+  .intro-tag {
+    font-size: 11px; font-weight: 500; letter-spacing: .18em;
+    text-transform: uppercase; color: var(--accent); margin-bottom: 1.5rem;
+  }
+  h1 {
+    font-family: var(--display-font);
+    font-size: clamp(3rem, 8vw, 5.5rem);
+    line-height: 1.05; margin-bottom: 1rem; color: var(--ink);
+  }
+  .intro-sub { font-size: 1rem; color: var(--muted); margin-bottom: 2.5rem; max-width: 440px; line-height: 1.8; }
+  .word-strip { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-bottom: 3rem; max-width: 600px; }
+  .word-chip {
+    background: var(--tag-bg); color: var(--tag-fg);
+    font-size: 12px; font-weight: 500;
+    padding: 5px 14px; border-radius: 4px; letter-spacing: .04em;
+  }
+  .start-btn {
+    background: var(--accent); color: #1A1A2E;
+    border: none; font-family: var(--body-font);
+    font-size: 1rem; font-weight: 700;
+    padding: 14px 48px; cursor: pointer;
+    letter-spacing: .06em; text-transform: uppercase;
+    border-radius: 4px;
+    transition: opacity .15s, transform .15s;
+  }
+  .start-btn:hover { opacity: .88; transform: translateY(-1px); }
+
+  /* EXPLANATION */
+  #explanation {
+    display: none; min-height: 100vh;
+    align-items: center; justify-content: center;
+    flex-direction: column; padding: 4rem 2rem;
+  }
+  .exp-inner { max-width: 680px; width: 100%; }
+  .exp-word {
+    font-family: var(--display-font);
+    font-size: clamp(3rem, 8vw, 5rem);
+    font-weight: 700; margin-bottom: .25rem; color: var(--ink);
+  }
+  .exp-translation { font-size: 1.1rem; color: var(--accent); font-weight: 500; margin-bottom: 2rem; letter-spacing: .04em; }
+  .exp-rule {
+    background: var(--exp-bg); border-left: 3px solid var(--exp-bdr);
+    padding: 1.1rem 1.4rem; margin-bottom: 1.25rem; border-radius: 0 4px 4px 0;
+  }
+  .exp-rule-label { font-size: 10px; font-weight: 500; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); margin-bottom: .4rem; }
+  .exp-rule-text { font-size: .97rem; line-height: 1.75; color: var(--ink); }
+  .exp-example {
+    background: var(--card); border: 1px solid var(--border);
+    padding: 1rem 1.4rem; margin-bottom: 2rem; border-radius: 4px;
+  }
+  .exp-example-label { font-size: 10px; font-weight: 500; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin-bottom: .4rem; }
+  .exp-example-text { font-family: var(--display-font); font-size: 1.05rem; line-height: 1.6; font-style: italic; color: var(--ink); }
+  .exp-btn {
+    background: var(--accent); color: #1A1A2E;
+    border: none; font-family: var(--body-font);
+    font-size: .9rem; font-weight: 700;
+    padding: 12px 36px; cursor: pointer;
+    letter-spacing: .06em; text-transform: uppercase;
+    border-radius: 4px; transition: opacity .15s;
+  }
+  .exp-btn:hover { opacity: .88; }
+
+  /* QUIZ */
+  #quiz { display: none; min-height: 100vh; }
+  .quiz-top {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 1.25rem 2rem; border-bottom: 1px solid var(--border);
+    position: sticky; top: 0; background: var(--bg); z-index: 10;
+    transition: background .3s;
+  }
+  .q-counter { font-size: 12px; font-weight: 500; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+  .progress-track { flex: 1; height: 3px; background: var(--border); margin: 0 2rem; border-radius: 2px; overflow: hidden; }
+  .progress-fill { height: 100%; background: var(--accent); transition: width .4s ease; border-radius: 2px; }
+  .score-pill { font-size: 12px; font-weight: 500; color: var(--ink); }
+  .quiz-body { max-width: 720px; margin: 0 auto; padding: 3rem 2rem; }
+  .word-tag { display: inline-block; font-size: 11px; font-weight: 500; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); margin-bottom: 1.5rem; }
+  .q-type { font-size: 12px; color: var(--muted); letter-spacing: .06em; text-transform: uppercase; margin-bottom: .75rem; }
+  .q-text { font-family: var(--display-font); font-size: clamp(1.15rem, 3vw, 1.5rem); line-height: 1.55; color: var(--ink); margin-bottom: 2rem; }
+  .multi-hint { font-size: 12px; color: var(--muted); margin-bottom: 1rem; font-weight: 500; text-transform: uppercase; letter-spacing: .06em; }
+  .options { display: flex; flex-direction: column; gap: 10px; margin-bottom: 2rem; }
+  .opt {
+    background: var(--card); border: 1.5px solid var(--border);
+    padding: 1rem 1.25rem; cursor: pointer;
+    font-family: var(--body-font); font-size: .95rem;
+    font-weight: 400; color: var(--ink);
+    text-align: left; border-radius: 4px;
+    transition: border-color .15s, background .15s; line-height: 1.5;
+  }
+  .opt:hover:not(:disabled) { border-color: var(--accent); background: var(--card2); }
+  .opt.selected { border-color: var(--accent); background: var(--card2); }
+  .opt.correct { border-color: var(--correct); color: var(--correct); font-weight: 500; background: var(--card); }
+  .opt.wrong   { border-color: var(--wrong);   color: var(--wrong);   font-weight: 500; background: var(--card); }
+  .opt:disabled { cursor: default; }
+  .text-input-wrap { margin-bottom: 2rem; }
+  .text-input {
+    width: 100%; background: var(--card); border: 1.5px solid var(--border);
+    padding: 1rem 1.25rem; font-family: var(--body-font);
+    font-size: 1rem; color: var(--ink);
+    outline: none; border-radius: 4px;
+    transition: border-color .15s; resize: vertical; min-height: 80px;
+  }
+  .text-input:focus { border-color: var(--accent); }
+  .text-input.correct { border-color: var(--correct); }
+  .text-input.wrong   { border-color: var(--wrong); }
+  .submit-btn {
+    background: var(--card2); color: var(--ink);
+    border: 1px solid var(--border);
+    font-family: var(--body-font); font-size: .9rem; font-weight: 500;
+    padding: 10px 30px; cursor: pointer;
+    letter-spacing: .06em; text-transform: uppercase;
+    border-radius: 4px; transition: opacity .15s, border-color .15s;
+    margin-bottom: 1.5rem;
+  }
+  .submit-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .submit-btn:disabled { opacity: .4; cursor: default; }
+  .feedback {
+    display: none; padding: 1rem 1.25rem;
+    border-left: 3px solid; margin-bottom: 1.5rem;
+    font-size: .92rem; line-height: 1.7;
+    background: var(--exp-bg); border-radius: 0 4px 4px 0;
+  }
+  .feedback.correct { border-color: var(--correct); color: var(--correct); }
+  .feedback.wrong   { border-color: var(--wrong);   color: var(--wrong); }
+  .next-btn {
+    background: transparent; color: var(--ink);
+    border: 1.5px solid var(--border);
+    font-family: var(--body-font); font-size: .9rem; font-weight: 500;
+    padding: 10px 30px; cursor: pointer;
+    letter-spacing: .06em; text-transform: uppercase;
+    display: none; border-radius: 4px;
+    transition: border-color .15s, color .15s;
+  }
+  .next-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* RESULTS */
+  #results {
+    display: none; min-height: 100vh;
+    align-items: center; justify-content: center;
+    flex-direction: column; padding: 3rem 2rem; text-align: center;
+  }
+  .result-score { font-family: var(--display-font); font-size: clamp(5rem, 15vw, 9rem); line-height: 1; color: var(--accent); margin-bottom: .5rem; }
+  .result-label { font-size: 12px; font-weight: 500; letter-spacing: .18em; text-transform: uppercase; color: var(--muted); margin-bottom: 2rem; }
+  .result-msg { font-family: var(--display-font); font-size: 1.5rem; margin-bottom: 1rem; color: var(--ink); }
+  .result-sub { font-size: .95rem; color: var(--muted); margin-bottom: 2.5rem; max-width: 400px; line-height: 1.8; }
+  .retry-btn {
+    background: var(--accent); color: #1A1A2E;
+    border: none; font-family: var(--body-font);
+    font-size: .9rem; font-weight: 700;
+    padding: 12px 36px; cursor: pointer;
+    letter-spacing: .06em; text-transform: uppercase;
+    border-radius: 4px; transition: opacity .15s;
+  }
+  .retry-btn:hover { opacity: .88; }
+</style>
+</head>
+<body>
+
+<div class="toolbar">
+  <button class="tool-btn" id="light-btn" onclick="toggleLight()">☀ Light</button>
+  <button class="tool-btn" id="font-btn" onclick="toggleFont()">Rounded</button>
+</div>
+
+<!-- INTRO -->
+<div id="intro">
+  <div class="intro-tag">Advanced exercise</div>
+  <h1>Linking<br>Words</h1>
+  <p class="intro-sub">Before each section, read the explanation carefully. Then answer 21 questions — no hints.</p>
+  <div class="word-strip">
+    <span class="word-chip">however</span>
+    <span class="word-chip">although</span>
+    <span class="word-chip">even though</span>
+    <span class="word-chip">despite</span>
+    <span class="word-chip">in spite of</span>
+    <span class="word-chip">moreover</span>
+    <span class="word-chip">furthermore</span>
+  </div>
+  <button class="start-btn" onclick="startQuiz()">Start →</button>
+</div>
+
+<!-- EXPLANATION -->
+<div id="explanation">
+  <div class="exp-inner" id="exp-inner"></div>
+</div>
+
+<!-- QUIZ -->
+<div id="quiz">
+  <div class="quiz-top">
+    <span class="q-counter" id="q-counter">1 / 21</span>
+    <div class="progress-track"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
+    <span class="score-pill" id="score-pill">Score: 0</span>
+  </div>
+  <div class="quiz-body" id="quiz-body"></div>
+</div>
+
+<!-- RESULTS -->
+<div id="results">
+  <div class="intro-tag">Quiz complete</div>
+  <div class="result-score" id="final-score">0</div>
+  <div class="result-label">out of 21</div>
+  <div class="result-msg" id="result-msg"></div>
+  <p class="result-sub" id="result-sub"></p>
+  <button class="retry-btn" onclick="restartQuiz()">Try again →</button>
+</div>
+
+<script>
+const explanations = {
+  "HOWEVER": {
+    word:"However", translation:"No entanto / Contudo / Porém",
+    rule:"Contrasts two ideas. Always starts a new sentence, followed by a comma. Cannot directly join two clauses separated only by a comma.",
+    grammar:"Sentence 1. However, sentence 2.",
+    example:'"I enjoy cooking. However, I never have time to do it."'
+  },
+  "ALTHOUGH / EVEN THOUGH": {
+    word:"Although / Even though", translation:"Embora / Mesmo que",
+    rule:"Both introduce a contrast clause followed by Subject + Verb. EVEN THOUGH is stronger — it emphasises a surprising or unexpected contrast. Can come at the start or in the middle of a sentence.",
+    grammar:"Although / Even though + Subject + Verb, main clause.  OR  Main clause, although + Subject + Verb.",
+    example:'"Although it was raining, we went out." / "Even though she practised every day, she didn\'t improve."'
+  },
+  "DESPITE": {
+    word:"Despite", translation:"Apesar de",
+    rule:"Must be followed by a noun or verb+-ing. NEVER followed by Subject + Verb. This is the most common error with this word.",
+    grammar:"Despite + noun / verb+-ing, main clause.",
+    example:'"Despite the rain, we had fun." / "Despite feeling tired, he kept working."'
+  },
+  "IN SPITE OF": {
+    word:"In spite of", translation:"Apesar de",
+    rule:"Identical in meaning and grammar to DESPITE. Must be followed by a noun or verb+-ing. NEVER by Subject + Verb.",
+    grammar:"In spite of + noun / verb+-ing, main clause.",
+    example:'"In spite of the noise, she slept well." / "In spite of being nervous, he spoke confidently."'
+  },
+  "MOREOVER": {
+    word:"Moreover", translation:"Além disso / Para além disso",
+    rule:"Adds a new point that supports or strengthens the previous idea. Does NOT introduce a contrast. More formal than 'also'. Starts a new sentence, followed by a comma.",
+    grammar:"Sentence 1. Moreover, sentence 2 (which adds to sentence 1).",
+    example:'"The food was delicious. Moreover, the price was very reasonable."'
+  },
+  "FURTHERMORE": {
+    word:"Furthermore", translation:"Ademais / Para além disso",
+    rule:"Same function as MOREOVER — adds a further supporting point. Slightly more formal. Used frequently in academic and formal writing.",
+    grammar:"Sentence 1. Furthermore, sentence 2 (which adds to sentence 1).",
+    example:'"The plan is risky. Furthermore, it is extremely expensive."'
+  },
+  "MIXED": {
+    word:"Mixed", translation:"Revisão geral",
+    rule:"These final questions combine all the linking words. Before answering, ask yourself: Is this a contrast or an addition? What comes after — a noun, -ing, or Subject + Verb?",
+    grammar:"Contrast + Subject+Verb → although / even though\nContrast + noun/-ing → despite / in spite of\nContrast + new sentence → however\nAddition → moreover / furthermore",
+    example:'"Despite the difficulties, they succeeded." / "She worked hard. However, she didn\'t get promoted." / "The results are positive. Moreover, they are consistent."'
+  }
+};
+
+const questions = [
+  { word:"HOWEVER", type:"Choose the correct sentence.", q:"Which sentence is grammatically correct?", options:["However she was tired, she kept working.","She was tired. However, she kept working.","She was tired, however she kept working.","She was tired however, she kept working."], correct:1, explanation:"HOWEVER starts a new sentence and is always followed by a comma. It cannot directly link two clauses with a comma." },
+  { word:"HOWEVER", type:"Find the error.", q:"One of these uses HOWEVER incorrectly. Which one?", options:["The weather was terrible. However, we enjoyed the trip.","However difficult the exam was, she passed it.","I wanted to go. However, I had no time.","She studied hard. However she failed."], correct:3, explanation:"HOWEVER must always be followed by a comma: 'However, she failed.' Without the comma it is wrong." },
+  { word:"HOWEVER", type:"Rewrite the sentence.", q:'Rewrite using HOWEVER:\n"Although he earns a lot, he is never satisfied."', inputType:"text", acceptedAnswers:["he earns a lot. however, he is never satisfied","he earns a lot; however, he is never satisfied"], explanation:"He earns a lot. However, he is never satisfied. — The sentence structure must change: HOWEVER cannot replace ALTHOUGH directly." },
+  { word:"ALTHOUGH / EVEN THOUGH", type:"Choose the correct option.", q:"_____ she had studied for weeks, she found the exam surprisingly easy.", options:["However","Despite","Although","In spite of"], correct:2, explanation:"ALTHOUGH (or EVEN THOUGH) introduces a contrast clause with Subject + Verb. DESPITE and IN SPITE OF need a noun or -ing form." },
+  { word:"ALTHOUGH / EVEN THOUGH", type:"What is the difference?", q:"Which sentence expresses a MORE surprising contrast?", options:["Although it was cold, we went for a walk.","Even though it was freezing, we went swimming in the sea."], correct:1, explanation:"EVEN THOUGH is stronger than ALTHOUGH — it emphasises that the contrast is unexpected or remarkable." },
+  { word:"ALTHOUGH / EVEN THOUGH", type:"Spot the error.", q:"Which sentence has a grammar mistake?", options:["Even though being tired, she finished the report.","Even though she was tired, she finished the report.","Although tired, she finished the report.","She finished the report, although she was tired."], correct:0, explanation:"EVEN THOUGH must be followed by Subject + Verb. 'Even though being tired' is wrong. For -ing, use DESPITE: 'Despite being tired…'" },
+  { word:"DESPITE", type:"Choose the correct option.", q:"_____ the heavy rain, the match continued.", options:["Although","However","Despite","Even though"], correct:2, explanation:"DESPITE is followed by a noun ('the heavy rain'). ALTHOUGH and EVEN THOUGH need Subject + Verb." },
+  { word:"DESPITE", type:"Spot the error.", q:"Which sentence is WRONG?", options:["Despite feeling nervous, she gave a brilliant presentation.","Despite her nerves, she gave a brilliant presentation.","Despite she was nervous, she gave a brilliant presentation.","She gave a brilliant presentation despite her nerves."], correct:2, explanation:"DESPITE cannot be followed by Subject + Verb. Use 'Despite being nervous' or 'Despite her nerves'." },
+  { word:"DESPITE", type:"Choose the correct option.", q:"They arrived on time _____ the traffic was terrible.", options:["despite","despite of","in despite of","even though"], correct:3, explanation:"When followed by Subject + Verb, use EVEN THOUGH or ALTHOUGH. 'Despite of' does not exist. DESPITE needs a noun or -ing." },
+  { word:"IN SPITE OF", type:"Choose the correct option.", q:"_____ working twelve hours a day, he never seemed stressed.", options:["Although","In spite of","However","Even though"], correct:1, explanation:"IN SPITE OF is followed by a noun or -ing form ('working'). ALTHOUGH and EVEN THOUGH need Subject + Verb." },
+  { word:"IN SPITE OF", type:"Spot the error.", q:"Which sentence is WRONG?", options:["In spite of her age, she runs marathons.","She runs marathons in spite of being seventy.","In spite of she is seventy, she runs marathons.","She runs marathons, in spite of her age."], correct:2, explanation:"IN SPITE OF cannot be followed by Subject + Verb. Use 'In spite of being seventy' or 'In spite of her age'." },
+  { word:"IN SPITE OF", type:"Both or only one?", q:"Which options correctly complete this sentence?\n'_____ the bad reviews, the film was a huge success.'", options:["Only DESPITE","Only IN SPITE OF","Both DESPITE and IN SPITE OF","Neither — you need ALTHOUGH"], correct:2, explanation:"DESPITE and IN SPITE OF have exactly the same meaning and grammar. Both are correct here." },
+  { word:"MOREOVER", type:"Choose the correct option.", q:"The candidate was highly qualified. _____, she had ten years of relevant experience.", options:["However","Although","Moreover","Even though"], correct:2, explanation:"MOREOVER adds a point that strengthens the previous idea — it does not introduce a contrast." },
+  { word:"MOREOVER", type:"Spot the error.", q:"Which sentence uses MOREOVER incorrectly?", options:["The hotel was expensive. Moreover, the service was excellent.","The food was cold. Moreover, it arrived very late.","She loves cooking. Moreover, she never has time to do it.","The report is detailed. Moreover, it is very well written."], correct:2, explanation:"MOREOVER cannot introduce a contrast. 'She loves cooking but never has time' is a contrast — use HOWEVER." },
+  { word:"MOREOVER", type:"Choose the correct option.", q:"Which word CANNOT replace MOREOVER here?\n'The plan is cost-effective. _____, it is very easy to implement.'", options:["Furthermore","In addition","However","What is more"], correct:2, explanation:"HOWEVER introduces a contrast. The second sentence here supports the first, so HOWEVER is wrong." },
+  { word:"FURTHERMORE", type:"Choose the correct option.", q:"The proposed budget is unrealistic. _____, the timeline is far too short.", options:["However","Although","Furthermore","Despite"], correct:2, explanation:"FURTHERMORE adds another point reinforcing the previous argument. Both problems go in the same direction." },
+  { word:"FURTHERMORE", type:"Spot the error.", q:"Which sentence uses FURTHERMORE incorrectly?", options:["The new law is unfair. Furthermore, it is unenforceable.","She is an excellent teacher. Furthermore, her students always achieve high results.","I enjoy the gym. Furthermore, I find it difficult to find the time.","This approach saves money. Furthermore, it reduces waste."], correct:2, explanation:"FURTHERMORE adds a supporting point. 'I enjoy the gym but find it difficult to go' is a contrast — use HOWEVER." },
+  { word:"MIXED", type:"Choose the correct option.", q:"_____ his extensive experience, the interviewer was not impressed.", options:["Although","Even though","Despite","However"], correct:2, explanation:"DESPITE is followed by a noun phrase ('his extensive experience'). ALTHOUGH and EVEN THOUGH need Subject + Verb." },
+  { word:"MIXED", type:"Choose the correct option.", q:"The new policy has reduced costs. _____, it has improved staff morale.", options:["However","Although","Despite","Moreover"], correct:3, explanation:"The second sentence adds a positive point to the first — use MOREOVER or FURTHERMORE, not a contrast word." },
+  { word:"MIXED", type:"Choose ALL correct options.", q:"Which sentences are grammatically correct? (There may be more than one.)", options:["Despite being exhausted, he continued working.","Although he was exhausted, he continued working.","Even though being exhausted, he continued working.","In spite of he was exhausted, he continued working."], correct:[0,1], multiCorrect:true, explanation:"A and B are correct. C is wrong: EVEN THOUGH needs Subject + Verb. D is wrong: IN SPITE OF cannot be followed by Subject + Verb." },
+  { word:"MIXED", type:"Rewrite the sentence.", q:'Rewrite using IN SPITE OF:\n"Although she was nervous, she gave a perfect speech."', inputType:"text", acceptedAnswers:["in spite of being nervous","in spite of her nerves","in spite of her nervousness"], explanation:"In spite of being nervous, she gave a perfect speech. / In spite of her nerves, she gave a perfect speech." }
+];
+
+let current=0, score=0, answered=false, selectedMulti=new Set();
+let light=false, rounded=false;
+
+function toggleLight() {
+  light=!light;
+  document.body.classList.toggle('light',light);
+  document.getElementById('light-btn').classList.toggle('on',light);
+  document.getElementById('light-btn').textContent = light ? '🌙 Dark' : '☀ Light';
+}
+function toggleFont() {
+  rounded=!rounded;
+  document.body.classList.toggle('rounded',rounded);
+  document.getElementById('font-btn').classList.toggle('on',rounded);
+}
+
+function startQuiz() {
+  document.getElementById('intro').style.display='none';
+  showExplanation(questions[0].word, ()=>{
+    document.getElementById('explanation').style.display='none';
+    document.getElementById('quiz').style.display='block';
+    renderQuestion();
+  });
+}
+
+function showExplanation(word, callback) {
+  const exp=explanations[word];
+  if(!exp){callback();return;}
+  document.getElementById('quiz').style.display='none';
+  const d=document.getElementById('explanation');
+  d.style.display='flex';
+  document.getElementById('exp-inner').innerHTML=`
+    <div class="exp-word">${exp.word}</div>
+    <div class="exp-translation">${exp.translation}</div>
+    <div class="exp-rule">
+      <div class="exp-rule-label">When to use it</div>
+      <div class="exp-rule-text">${exp.rule}</div>
+    </div>
+    <div class="exp-rule" style="border-color:var(--accent2)">
+      <div class="exp-rule-label" style="color:var(--accent2)">Grammar structure</div>
+      <div class="exp-rule-text" style="font-family:var(--body-font);font-weight:500">${exp.grammar.replace(/\n/g,'<br>')}</div>
+    </div>
+    <div class="exp-example">
+      <div class="exp-example-label">Example</div>
+      <div class="exp-example-text">${exp.example}</div>
+    </div>
+    <button class="exp-btn" onclick="(${callback.toString()})()">Start questions →</button>
+  `;
+  window.scrollTo(0,0);
+}
+
+function renderQuestion() {
+  answered=false; selectedMulti=new Set();
+  const q=questions[current];
+  const total=questions.length;
+  document.getElementById('q-counter').textContent=`${current+1} / ${total}`;
+  document.getElementById('progress-fill').style.width=`${(current/total)*100}%`;
+  document.getElementById('score-pill').textContent=`Score: ${score}`;
+
+  let html=`<div class="word-tag">${q.word}</div><div class="q-type">${q.type}</div><div class="q-text">${q.q.replace(/\n/g,'<br>')}</div>`;
+
+  if(q.inputType==='text') {
+    html+=`<div class="text-input-wrap"><textarea class="text-input" id="text-answer" placeholder="Type your answer here…"></textarea></div><button class="submit-btn" id="submit-btn" onclick="submitText()">Check answer</button>`;
+  } else if(q.multiCorrect) {
+    html+=`<div class="multi-hint">Select all that apply</div><div class="options">`;
+    q.options.forEach((opt,i)=>{html+=`<button class="opt" id="opt-${i}" onclick="toggleMulti(${i})">${opt}</button>`;});
+    html+=`</div><button class="submit-btn" id="submit-btn" onclick="submitMulti()">Check answer</button>`;
+  } else {
+    html+=`<div class="options">`;
+    q.options.forEach((opt,i)=>{html+=`<button class="opt" id="opt-${i}" onclick="chooseOption(${i})">${opt}</button>`;});
+    html+=`</div>`;
+  }
+
+  html+=`<div class="feedback" id="feedback"></div><button class="next-btn" id="next-btn" onclick="nextQuestion()">${current<questions.length-1?'Next question →':'See results →'}</button>`;
+  document.getElementById('quiz-body').innerHTML=html;
+}
+
+function chooseOption(i) {
+  if(answered)return;
+  answered=true;
+  const q=questions[current];
+  document.querySelectorAll('.opt').forEach(o=>o.disabled=true);
+  const fb=document.getElementById('feedback');
+  if(i===q.correct){score++;document.getElementById('opt-'+i).classList.add('correct');fb.className='feedback correct';fb.innerHTML=`✓ Correct. ${q.explanation}`;}
+  else{document.getElementById('opt-'+i).classList.add('wrong');document.getElementById('opt-'+q.correct).classList.add('correct');fb.className='feedback wrong';fb.innerHTML=`✗ Not quite. ${q.explanation}`;}
+  fb.style.display='block';document.getElementById('next-btn').style.display='inline-block';
+  document.getElementById('score-pill').textContent=`Score: ${score}`;
+}
+
+function toggleMulti(i) {
+  if(answered)return;
+  const btn=document.getElementById('opt-'+i);
+  if(selectedMulti.has(i)){selectedMulti.delete(i);btn.classList.remove('selected');}
+  else{selectedMulti.add(i);btn.classList.add('selected');}
+}
+
+function submitMulti() {
+  if(answered||selectedMulti.size===0)return;
+  answered=true;
+  const q=questions[current];
+  const correctSet=new Set(q.correct);
+  document.querySelectorAll('.opt').forEach(o=>o.disabled=true);
+  const isCorrect=selectedMulti.size===correctSet.size&&[...selectedMulti].every(i=>correctSet.has(i));
+  q.correct.forEach(i=>document.getElementById('opt-'+i).classList.add('correct'));
+  selectedMulti.forEach(i=>{if(!correctSet.has(i))document.getElementById('opt-'+i).classList.add('wrong');});
+  const fb=document.getElementById('feedback');
+  if(isCorrect){score++;fb.className='feedback correct';fb.innerHTML=`✓ Correct. ${q.explanation}`;}
+  else{fb.className='feedback wrong';fb.innerHTML=`✗ Not quite. ${q.explanation}`;}
+  fb.style.display='block';document.getElementById('submit-btn').disabled=true;document.getElementById('next-btn').style.display='inline-block';
+  document.getElementById('score-pill').textContent=`Score: ${score}`;
+}
+
+function submitText() {
+  const val=document.getElementById('text-answer').value.trim().toLowerCase();
+  if(!val)return;
+  answered=true;
+  const q=questions[current];
+  const ta=document.getElementById('text-answer');
+  const fb=document.getElementById('feedback');
+  document.getElementById('submit-btn').disabled=true;
+  const isCorrect=q.acceptedAnswers.some(a=>val.includes(a));
+  if(isCorrect){score++;ta.classList.add('correct');fb.className='feedback correct';fb.innerHTML=`✓ Correct. ${q.explanation}`;}
+  else{ta.classList.add('wrong');fb.className='feedback wrong';fb.innerHTML=`✗ Not quite. ${q.explanation}`;}
+  fb.style.display='block';document.getElementById('next-btn').style.display='inline-block';
+  document.getElementById('score-pill').textContent=`Score: ${score}`;
+}
+
+function nextQuestion() {
+  current++;
+  if(current>=questions.length){showResults();return;}
+  const nextWord=questions[current].word;
+  const prevWord=questions[current-1].word;
+  if(nextWord!==prevWord){
+    document.getElementById('quiz').style.display='none';
+    showExplanation(nextWord,()=>{
+      document.getElementById('explanation').style.display='none';
+      document.getElementById('quiz').style.display='block';
+      renderQuestion();window.scrollTo(0,0);
+    });
+  } else {renderQuestion();window.scrollTo(0,0);}
+}
+
+function showResults() {
+  document.getElementById('quiz').style.display='none';
+  const r=document.getElementById('results');r.style.display='flex';
+  document.getElementById('final-score').textContent=score;
+  const pct=score/questions.length;
+  let msg,sub;
+  if(pct===1){msg="Perfect score.";sub="Flawless. Every nuance, every trap — you got them all.";}
+  else if(pct>=.85){msg="Excellent.";sub="Strong command of these words. Check the explanations for the ones you missed.";}
+  else if(pct>=.65){msg="Good work.";sub="You understand the main patterns. Review the contrast between DESPITE and ALTHOUGH — that's where most errors happen.";}
+  else if(pct>=.45){msg="Keep practising.";sub="Focus on what follows each word: DESPITE/IN SPITE OF take noun/-ing. ALTHOUGH/EVEN THOUGH take Subject+Verb. MOREOVER/FURTHERMORE add, not contrast.";}
+  else{msg="Try again.";sub="Read the explanations at the start of each section carefully. The key is what comes after the word.";}
+  document.getElementById('result-msg').textContent=msg;
+  document.getElementById('result-sub').textContent=sub;
+}
+
+function restartQuiz() {
+  current=0;score=0;answered=false;selectedMulti=new Set();
+  document.getElementById('results').style.display='none';
+  startQuiz();
+}
+</script>
+</body>
+</html>
